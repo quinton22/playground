@@ -13,7 +13,8 @@ if (file("google-services.json").exists()) {
 
 android {
     namespace = "com.example.thinking_of_u"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications needs SDK 37+.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

@@ -13,7 +13,8 @@ if (file("google-services.json").exists()) {
 
 android {
     namespace = "com.taskweave.app"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications and permission_handler need SDK 37+.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
