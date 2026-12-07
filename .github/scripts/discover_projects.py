@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find the playground projects to build and write GitHub Actions matrices.
+"""Work out how to build a playground project; write GitHub Actions matrices.
 
 Every top-level directory is a project (see AGENTS.md):
 
@@ -13,10 +13,8 @@ Every top-level directory is a project (see AGENTS.md):
   build.sh, scripts/build.sh, a Makefile with a `build` target, or a
   package.json with a "build" script. Projects without one are skipped.
 
-Usage: discover_projects.py [--changed FILE] [--only PROJECT]
-  --changed FILE  newline-separated changed paths; only projects with changes
-                  are built (a change outside any project builds everything).
-  --only PROJECT  build just this project.
+Usage: discover_projects.py [--project PROJECT]
+  --project PROJECT  the project (directory name) to build; all if omitted.
 
 Writes `flutter`, `flutter_builds` and `scripts` (JSON) to $GITHUB_OUTPUT, or
 prints them when that variable isn't set.
@@ -87,29 +85,18 @@ def build_command(project: Path) -> str | None:
     return None
 
 
-def selected(all_projects: list[Path], changed: list[str] | None, only: str | None) -> list[Path]:
-    if only:
-        match = [p for p in all_projects if p.name == only]
-        if not match:
-            sys.exit(f"No project named {only!r}")
-        return match
-    if changed is None:
+def selected(all_projects: list[Path], only: str | None) -> list[Path]:
+    if not only:
         return all_projects
-    names = {p.name for p in all_projects}
-    touched = set()
-    for path in filter(None, (c.strip() for c in changed)):
-        top = path.split("/", 1)[0]
-        if top in names and "/" in path:
-            touched.add(top)
-        else:
-            # Root files or this workflow changed: build everything.
-            return all_projects
-    return [p for p in all_projects if p.name in touched]
+    match = [p for p in all_projects if p.name == only]
+    if not match:
+        sys.exit(f"No project named {only!r}")
+    return match
 
 
-def discover(root: Path, changed: list[str] | None = None, only: str | None = None) -> dict:
+def discover(root: Path, only: str | None = None) -> dict:
     flutter, flutter_builds, scripts = [], [], []
-    for project in selected(projects(root), changed, only):
+    for project in selected(projects(root), only):
         package = flutter_package_name(project)
         if package:
             present = [p for p in PLATFORMS if (project / p).is_dir()]
@@ -134,11 +121,9 @@ def discover(root: Path, changed: list[str] | None = None, only: str | None = No
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--changed")
-    parser.add_argument("--only")
+    parser.add_argument("--project")
     args = parser.parse_args()
-    changed = Path(args.changed).read_text().splitlines() if args.changed else None
-    result = discover(ROOT, changed, args.only or None)
+    result = discover(ROOT, args.project or None)
 
     lines = [f"{key}={json.dumps(value)}" for key, value in result.items()]
     lines += [f"has_{key}={'true' if value else 'false'}" for key, value in result.items()]

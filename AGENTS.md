@@ -33,7 +33,7 @@ Only when asked: create a new top-level directory with a clear kebab-case name c
 
 ## CI
 
-`.github/workflows/build-all.yml` builds every project, and on pull requests and pushes only the projects that changed. Flutter apps are analyzed, tested, and built for each platform folder they commit (android if they have none). Other projects run their build script if they have one: `build.sh`, `scripts/build.sh`, `make build`, or an npm `build` script. Project detection lives in `.github/scripts/discover_projects.py`.
+`.github/workflows/build.yml` builds one project on demand: run it from the Actions tab and pick the project. It never runs on pushes or pull requests. Flutter apps are analyzed, tested, and built for each platform folder they commit (android if they have none). Other projects run their build script if they have one: `build.sh`, `scripts/build.sh`, `make build`, or an npm `build` script. When adding a project, add its directory to the workflow's `project` options. Build detection lives in `.github/scripts/discover_projects.py`.
 
 ## Git
 
