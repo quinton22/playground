@@ -1,0 +1,146 @@
+name: Build a project
+
+# Manually builds one project (see .github/scripts/discover_projects.py):
+#  - Flutter apps: analyze + test, then build for each supported platform
+#    (the platform folders the project commits; android if it has none).
+#  - Other projects: run their build script (build.sh, scripts/build.sh,
+#    `make build` or `npm run build`) if they have one.
+# Run it from the Actions tab ("Run workflow") and pick the project.
+# When adding a project, add its directory to the `project` options below.
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Project to build
+        required: true
+        type: choice
+        options:
+          - civic-message-hub
+          - estate-sale-monitor
+          - fore-last-stand
+          - taskweave
+          - thinking-of-u
+          - true-size-print
+
+concurrency:
+  group: build-${{ inputs.project }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      flutter: ${{ steps.find.outputs.flutter }}
+      flutter_builds: ${{ steps.find.outputs.flutter_builds }}
+      scripts: ${{ steps.find.outputs.scripts }}
+      has_flutter: ${{ steps.find.outputs.has_flutter }}
+      has_flutter_builds: ${{ steps.find.outputs.has_flutter_builds }}
+      has_scripts: ${{ steps.find.outputs.has_scripts }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find what to build
+        id: find
+        env:
+          PROJECT: ${{ inputs.project }}
+        run: python3 .github/scripts/discover_projects.py --project "$PROJECT"
+      - name: Nothing to build
+        if: steps.find.outputs.has_flutter != 'true' && steps.find.outputs.has_scripts != 'true'
+        env:
+          PROJECT: ${{ inputs.project }}
+        run: >-
+          echo "::notice::$PROJECT is not a Flutter app and has no build script
+          (build.sh, scripts/build.sh, make build or npm run build); nothing to build."
+
+  flutter-test:
+    needs: discover
+    if: needs.discover.outputs.has_flutter == 'true'
+    name: test ${{ matrix.project }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.discover.outputs.flutter) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - name: flutter test
+        run: |
+          if [ -d test ]; then flutter test; else echo "No tests"; fi
+
+  flutter-build:
+    needs: discover
+    if: needs.discover.outputs.has_flutter_builds == 'true'
+    name: build ${{ matrix.project }} (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.discover.outputs.flutter_builds) }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.platform == 'android'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - if: matrix.platform == 'linux'
+        name: Install Linux desktop toolchain
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      # Adds any platform files the project doesn't commit; never overwrites.
+      - name: Fill in platform files
+        run: >-
+          flutter create --platforms=${{ matrix.platform }}
+          --project-name ${{ matrix.package }} --org dev.playground .
+      - run: flutter pub get
+      - run: flutter build ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.project }}-${{ matrix.platform }}
+          path: ${{ matrix.project }}/${{ matrix.artifact }}
+          if-no-files-found: warn
+          retention-days: 7
+
+  build-script:
+    needs: discover
+    if: needs.discover.outputs.has_scripts == 'true'
+    name: build (script)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.discover.outputs.scripts) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "lts/*"
+      - run: ${{ matrix.command }}
