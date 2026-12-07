@@ -37,7 +37,7 @@ class NotificationService {
     );
 
     await _notificationsPlugin.initialize(
-      initSettings,
+      settings: initSettings,
       onDidReceiveNotificationResponse: _onNotificationTap,
     );
 
@@ -97,22 +97,20 @@ class NotificationService {
     );
 
     await _notificationsPlugin.zonedSchedule(
-      todo.id.hashCode,
-      '⏰ Reminder: ${todo.title}',
-      todo.description ?? (todo.deadline != null
+      id: todo.id.hashCode,
+      title: '⏰ Reminder: ${todo.title}',
+      body: todo.description ?? (todo.deadline != null
           ? 'Due: ${_formatDate(todo.deadline!)}'
           : 'Your todo is waiting!'),
-      scheduledDate,
-      notificationDetails,
+      scheduledDate: scheduledDate,
+      notificationDetails: notificationDetails,
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
       payload: todo.id,
     );
   }
 
   Future<void> cancelReminder(String todoId) async {
-    await _notificationsPlugin.cancel(todoId.hashCode);
+    await _notificationsPlugin.cancel(id: todoId.hashCode);
   }
 
   Future<void> cancelAllReminders() async {
@@ -137,10 +135,10 @@ class NotificationService {
     );
 
     await _notificationsPlugin.show(
-      todo.id.hashCode + 1,
-      '🚨 Deadline Approaching: ${todo.title}',
-      'Due today!',
-      notificationDetails,
+      id: todo.id.hashCode + 1,
+      title: '🚨 Deadline Approaching: ${todo.title}',
+      body: 'Due today!',
+      notificationDetails: notificationDetails,
       payload: todo.id,
     );
   }
@@ -164,10 +162,10 @@ class NotificationService {
     );
 
     await _notificationsPlugin.show(
-      snippet.hashCode,
-      '💡 New Todo Suggestion',
-      title,
-      notificationDetails,
+      id: snippet.hashCode,
+      title: '💡 New Todo Suggestion',
+      body: title,
+      notificationDetails: notificationDetails,
       payload: 'suggestion',
     );
   }

@@ -91,7 +91,7 @@ taskweave/
 | State Management | Provider |
 | Backend / Auth | Firebase Auth + Cloud Firestore |
 | Notifications | flutter_local_notifications + timezone |
-| SMS Reading | telephony (Android) |
+| SMS Reading | another_telephony (Android) |
 | Permissions | permission_handler |
 
 ---

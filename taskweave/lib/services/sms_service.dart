@@ -1,26 +1,17 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:telephony/telephony.dart';
+import 'package:another_telephony/telephony.dart' hide SmsMessage;
 import '../models/sms_message.dart';
 
 /// Patterns used to detect actionable items in SMS messages.
 /// Each pattern represents a regex that matches a potential todo trigger.
 const _actionPatterns = [
-  r'\b(don\'?t forget|remember to|make sure to|please)\b',
+  r"\b(don'?t forget|remember to|make sure to|please)\b",
   r'\b(pick up|buy|get|grab|order|book|schedule|call|email|text|send)\b',
   r'\b(tomorrow|tonight|this week|by [a-z]+day|before [0-9])\b',
   r'\b(need to|have to|must|should|going to|will)\b',
   r'\b(appointment|meeting|deadline|due|event|party|dinner)\b',
-];
-
-/// Patterns used to extract potential deadlines from messages.
-const _deadlinePatterns = [
-  r'(by|before|on|at|this|next)\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday|week|month|[0-9]+(?:st|nd|rd|th)?)',
-  r'\b([0-9]{1,2})[/-]([0-9]{1,2})(?:[/-]([0-9]{2,4}))?\b',
-  r'\btomorrow\b',
-  r'\btonight\b',
-  r'\bthis (morning|afternoon|evening|weekend)\b',
 ];
 
 class SmsService {
