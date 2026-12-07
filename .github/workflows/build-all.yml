@@ -122,11 +122,18 @@ jobs:
         with:
           channel: stable
           cache: true
-      # Adds any platform files the project doesn't commit; never overwrites.
-      - name: Fill in platform files
-        run: >-
-          flutter create --platforms=${{ matrix.platform }}
-          --project-name ${{ matrix.package }} --org dev.playground .
+      # Projects that don't commit a platform folder get a generated one. A
+      # committed folder is used as is: mixing template files into it could
+      # add duplicates (e.g. a second MainActivity or .kts next to .gradle).
+      - name: Generate platform folder if missing
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          if [ ! -d "$PLATFORM" ]; then
+            flutter create --platforms="$PLATFORM" --project-name "$PACKAGE" --org dev.playground .
+            rm -f test/widget_test.dart  # template test for the counter app
+          fi
       - run: flutter pub get
       - run: flutter build ${{ matrix.target }}
       - uses: actions/upload-artifact@v4
