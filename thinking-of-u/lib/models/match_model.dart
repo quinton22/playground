@@ -74,9 +74,10 @@ class MatchModel extends Equatable {
   }
 
   /// Returns the other user's display name given the current user's hash.
+  /// Falls back to user2's name when [myHash] matches neither user.
   String otherDisplayName(String myHash) {
-    if (myHash == user1Hash) return user2DisplayName;
-    return user1DisplayName;
+    if (myHash == user2Hash) return user1DisplayName;
+    return user2DisplayName;
   }
 
   @override

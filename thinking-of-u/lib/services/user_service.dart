@@ -23,7 +23,7 @@ class UserService {
       final doc = await _users.doc(phoneHash).get();
       if (!doc.exists || doc.data() == null) return null;
       return UserModel.fromFirestore(
-          doc as DocumentSnapshot<Map<String, dynamic>>);
+          doc);
     } catch (e) {
       debugPrint('Error fetching user: $e');
       return null;
@@ -41,7 +41,7 @@ class UserService {
     return _users.doc(phoneHash).snapshots().map((doc) {
       if (!doc.exists || doc.data() == null) return null;
       return UserModel.fromFirestore(
-          doc as DocumentSnapshot<Map<String, dynamic>>);
+          doc);
     });
   }
 

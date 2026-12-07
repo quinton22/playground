@@ -38,7 +38,7 @@ class SubmissionService {
 
       if (!doc.exists) return null;
       return SubmissionModel.fromFirestore(
-        doc as DocumentSnapshot<Map<String, dynamic>>,
+        doc,
         submitterHash,
         dateKey,
       );
@@ -60,7 +60,7 @@ class SubmissionService {
         .map((doc) {
       if (!doc.exists) return null;
       return SubmissionModel.fromFirestore(
-        doc as DocumentSnapshot<Map<String, dynamic>>,
+        doc,
         submitterHash,
         dateKey,
       );
@@ -201,7 +201,7 @@ class SubmissionService {
       for (final doc in [...q1.docs, ...q2.docs]) {
         final dateKey = doc.reference.parent.parent?.id ?? '';
         results.add(MatchModel.fromFirestore(
-          doc as DocumentSnapshot<Map<String, dynamic>>,
+          doc,
           dateKey,
         ));
       }
@@ -229,7 +229,7 @@ class SubmissionService {
         .map((snapshot) {
       return snapshot.docs.map((doc) {
         return MatchModel.fromFirestore(
-          doc as DocumentSnapshot<Map<String, dynamic>>,
+          doc,
           dateKey,
         );
       }).toList();

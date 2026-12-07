@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
@@ -184,8 +184,8 @@ class AppTheme {
     );
   }
 
-  static CardTheme _buildCardTheme() {
-    return CardTheme(
+  static CardThemeData _buildCardTheme() {
+    return CardThemeData(
       color: AppColors.surface,
       elevation: 4,
       shadowColor: AppColors.primary.withOpacity(0.1),
@@ -266,8 +266,8 @@ class AppTheme {
     );
   }
 
-  static DialogTheme _buildDialogTheme() {
-    return DialogTheme(
+  static DialogThemeData _buildDialogTheme() {
+    return DialogThemeData(
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),

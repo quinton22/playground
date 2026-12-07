@@ -12,6 +12,8 @@ import '../../utils/crypto_utils.dart';
 // ─── Events ───────────────────────────────────────────────────────────────────
 
 abstract class HomeEvent extends Equatable {
+  const HomeEvent();
+
   @override
   List<Object?> get props => [];
 }
@@ -61,6 +63,8 @@ class HomeUserUpdated extends HomeEvent {
 // ─── States ───────────────────────────────────────────────────────────────────
 
 abstract class HomeState extends Equatable {
+  const HomeState();
+
   @override
   List<Object?> get props => [];
 }
