@@ -1,26 +1,30 @@
-name: Build all projects
+name: Build a project
 
-# Builds every project in the repo (see .github/scripts/discover_projects.py):
+# Manually builds one project (see .github/scripts/discover_projects.py):
 #  - Flutter apps: analyze + test, then build for each supported platform
 #    (the platform folders the project commits; android if it has none).
 #  - Other projects: run their build script (build.sh, scripts/build.sh,
 #    `make build` or `npm run build`) if they have one.
-# Pull requests and pushes build only the projects they change; a change to a
-# root file (including this workflow) builds everything.
+# Run it from the Actions tab ("Run workflow") and pick the project.
+# When adding a project, add its directory to the `project` options below.
 
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       project:
-        description: Only build this project (directory name); empty builds all
-        type: string
-        default: ""
+        description: Project to build
+        required: true
+        type: choice
+        options:
+          - civic-message-hub
+          - estate-sale-monitor
+          - fore-last-stand
+          - taskweave
+          - thinking-of-u
+          - true-size-print
 
 concurrency:
-  group: build-all-${{ github.ref }}
+  group: build-${{ inputs.project }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -38,35 +42,18 @@ jobs:
       has_scripts: ${{ steps.find.outputs.has_scripts }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: List changed files
-        id: changes
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if [ "$EVENT" = "pull_request" ]; then
-            git diff --name-only "$BASE_SHA...HEAD" > "$RUNNER_TEMP/changed.txt"
-          elif [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && ! [[ "$BEFORE" =~ ^0+$ ]] \
-               && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            git diff --name-only "$BEFORE" HEAD > "$RUNNER_TEMP/changed.txt"
-          else
-            echo "all=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          cat "$RUNNER_TEMP/changed.txt"
-      - name: Find projects
+      - name: Find what to build
         id: find
         env:
-          ONLY: ${{ inputs.project }}
-          ALL: ${{ steps.changes.outputs.all }}
-        run: |
-          args=()
-          [ -n "$ONLY" ] && args+=(--only "$ONLY")
-          [ -z "$ONLY" ] && [ "$ALL" != "true" ] && args+=(--changed "$RUNNER_TEMP/changed.txt")
-          python3 .github/scripts/discover_projects.py "${args[@]}"
+          PROJECT: ${{ inputs.project }}
+        run: python3 .github/scripts/discover_projects.py --project "$PROJECT"
+      - name: Nothing to build
+        if: steps.find.outputs.has_flutter != 'true' && steps.find.outputs.has_scripts != 'true'
+        env:
+          PROJECT: ${{ inputs.project }}
+        run: >-
+          echo "::notice::$PROJECT is not a Flutter app and has no build script
+          (build.sh, scripts/build.sh, make build or npm run build); nothing to build."
 
   flutter-test:
     needs: discover
@@ -146,7 +133,7 @@ jobs:
   build-script:
     needs: discover
     if: needs.discover.outputs.has_scripts == 'true'
-    name: build ${{ matrix.project }} (script)
+    name: build (script)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
