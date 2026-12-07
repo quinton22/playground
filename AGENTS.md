@@ -29,6 +29,11 @@ Only when asked: create a new top-level directory with a clear kebab-case name c
 | `civic-message-hub/` | Website to find local lawmaker contacts and draft outreach messages | Python (`pyproject.toml`, tests in `tests/`) |
 | `taskweave/` | Collaborative todo app with SMS-based task suggestions | Flutter/Dart (`flutter test`) |
 | `thinking-of-u/` | Private mutual "thinking of you" matching app | Flutter/Dart + Firebase (`flutter test`) |
+| `true-size-print/` | Print any image or PDF at an exact real-world size | Flutter/Dart (`flutter test`) |
+
+## CI
+
+`.github/workflows/build-all.yml` builds every project, and on pull requests and pushes only the projects that changed. Flutter apps are analyzed, tested, and built for each platform folder they commit (android if they have none). Other projects run their build script if they have one: `build.sh`, `scripts/build.sh`, `make build`, or an npm `build` script. Project detection lives in `.github/scripts/discover_projects.py`.
 
 ## Git
 
