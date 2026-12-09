@@ -13,8 +13,12 @@ Every top-level directory is a project (see AGENTS.md):
   build.sh, scripts/build.sh, a Makefile with a `build` target, or a
   package.json with a "build" script. Projects without one are skipped.
 
-Usage: discover_projects.py [--project PROJECT]
-  --project PROJECT  the project (directory name) to build; all if omitted.
+Usage: discover_projects.py [--project PROJECT] [--platform PLATFORM]
+  --project PROJECT    the project (directory name) to build; all if omitted.
+  --platform PLATFORM  for Flutter projects, build only this platform (even if
+                       its folder isn't committed; `flutter create` fills it in).
+                       `all` (the default) builds every committed platform.
+                       Other projects ignore it.
 
 Writes `flutter`, `flutter_builds` and `scripts` (JSON) to $GITHUB_OUTPUT, or
 prints them when that variable isn't set.
@@ -94,13 +98,14 @@ def selected(all_projects: list[Path], only: str | None) -> list[Path]:
     return match
 
 
-def discover(root: Path, only: str | None = None) -> dict:
+def discover(root: Path, only: str | None = None, platform: str | None = None) -> dict:
+    """`platform` of None means every platform the project commits."""
     flutter, flutter_builds, scripts = [], [], []
     for project in selected(projects(root), only):
         package = flutter_package_name(project)
         if package:
             present = [p for p in PLATFORMS if (project / p).is_dir()]
-            platforms = present or FALLBACK_PLATFORMS
+            platforms = [platform] if platform else (present or FALLBACK_PLATFORMS)
             flutter.append({"project": project.name})
             for platform in platforms:
                 runner, target, artifact = PLATFORMS[platform]
@@ -122,8 +127,10 @@ def discover(root: Path, only: str | None = None) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--project")
+    parser.add_argument("--platform", choices=[*PLATFORMS, "all"], default="all")
     args = parser.parse_args()
-    result = discover(ROOT, args.project or None)
+    platform = None if args.platform == "all" else args.platform
+    result = discover(ROOT, args.project or None, platform)
 
     lines = [f"{key}={json.dumps(value)}" for key, value in result.items()]
     lines += [f"has_{key}={'true' if value else 'false'}" for key, value in result.items()]

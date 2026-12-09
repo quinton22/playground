@@ -3,8 +3,9 @@ name: Build a project
 # Manually builds one project (see .github/scripts/discover_projects.py):
 #  - Flutter apps: analyze + test, then build for each supported platform
 #    (the platform folders the project commits; android if it has none).
+#    The `platform` input narrows the builds to one platform.
 #  - Other projects: run their build script (build.sh, scripts/build.sh,
-#    `make build` or `npm run build`) if they have one.
+#    `make build` or `npm run build`) if they have one. `platform` is ignored.
 # Run it from the Actions tab ("Run workflow") and pick the project.
 # When adding a project, add its directory to the `project` options below.
 
@@ -22,6 +23,19 @@ on:
           - taskweave
           - thinking-of-u
           - true-size-print
+      platform:
+        description: Platform for Flutter apps (all = every committed platform)
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - android
+          - ios
+          - linux
+          - macos
+          - web
+          - windows
 
 concurrency:
   group: build-${{ inputs.project }}-${{ github.ref }}
@@ -46,7 +60,8 @@ jobs:
         id: find
         env:
           PROJECT: ${{ inputs.project }}
-        run: python3 .github/scripts/discover_projects.py --project "$PROJECT"
+          PLATFORM: ${{ inputs.platform }}
+        run: python3 .github/scripts/discover_projects.py --project "$PROJECT" --platform "$PLATFORM"
       - name: Nothing to build
         if: steps.find.outputs.has_flutter != 'true' && steps.find.outputs.has_scripts != 'true'
         env:
