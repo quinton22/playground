@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="printer_service_label">True Size Print</string>
+    <string name="printer_name">True Size Print</string>
+    <string name="printer_description">Opens the document in True Size Print to print at an exact size</string>
+    <string name="printer_no_document">The app sent nothing to print.</string>
+    <string name="notification_channel_name">Printed documents</string>
+    <string name="notification_title">Tap to open in True Size Print</string>
+</resources>

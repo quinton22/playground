@@ -97,6 +97,12 @@ class PrintController extends ChangeNotifier {
     }
   }
 
+  /// Shows [message] in the error card, e.g. when a shared file can't be read.
+  void reportError(String message) {
+    _error = message;
+    notifyListeners();
+  }
+
   void clearError() {
     _error = null;
     notifyListeners();
