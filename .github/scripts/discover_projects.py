@@ -6,9 +6,8 @@ Every top-level directory is a project (see AGENTS.md):
 * Flutter projects (a pubspec.yaml that depends on the Flutter SDK) are
   analyzed, tested, and built for each platform they support. A project
   supports the platforms whose folders (android/, ios/, web/, macos/,
-  windows/, linux/) are committed; a project with none gets android. The
-  workflow runs `flutter create` for the platform before building, which only
-  adds missing files, so partial or absent platform folders still build.
+  windows/, linux/) are committed; a project with none gets android, and the
+  workflow generates that folder with `flutter create` before building.
 * Any other project is built with its build script, if it has one:
   build.sh, scripts/build.sh, a Makefile with a `build` target, or a
   package.json with a "build" script. Projects without one are skipped.
