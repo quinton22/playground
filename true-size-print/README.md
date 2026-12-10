@@ -28,6 +28,40 @@ example, pick a PNG, type **4 × 4 in**, and the printed result measures exactly
   what they actually measure, and every later print is corrected. The
   calibration is saved between launches.
 - **Live preview.** Print through the system dialog, or share/save the PDF.
+- **Share to the app.** On Android and iOS, share an image or PDF from any
+  app (Photos, Files, a browser, mail) to *True Size Print*, or open it with
+  the app. It opens ready to size.
+- **Virtual printer (Android).** Turn on *True Size Print* under Settings ›
+  Connected devices › Connection preferences › Printing. Then pick it as the
+  printer in any app's print dialog: instead of printing, the document opens
+  in the app so you can print it at an exact size on a real printer.
+
+## Getting files from other apps
+
+| | Android | iOS |
+|---|---|---|
+| Share sheet | `ACTION_SEND` filter for `image/*` and `application/pdf` | Share Extension (`ios/ShareExtension`) |
+| Open with / Open in | `ACTION_VIEW` filter | `CFBundleDocumentTypes` for `public.image` and `com.adobe.pdf` |
+| Print to the app | `TrueSizePrintService` (an Android `PrintService`) | Not possible: iOS has no API for third-party printers. Instead, tap the share button in the iOS print options and choose *True Size Print*. |
+
+The native code copies each file into the app's storage and hands its path to
+Dart on the `true_size_print/incoming` method channel
+(`lib/src/incoming_files.dart`, `MainActivity.kt`, `ios/Runner/IncomingFiles.swift`).
+
+The virtual printer advertises common paper sizes with no margins, saves the
+PDF the printing app produces, and opens it in the app. Android may not let a
+background service start an app, so it also posts a notification that opens
+the document. The app asks for notification permission once, on first launch
+(Android 13+).
+
+On iOS, the Share Extension saves the file to the App Group
+`group.dev.playground.trueSizePrint`, then opens the app with
+`truesizeprint://shared`. The app also checks that folder whenever it comes to
+the foreground. **To run on a device, enable the App Groups capability for both
+the Runner and ShareExtension targets with that group** (Xcode's automatic
+signing does this once you pick your team in Signing & Capabilities). If you
+change the group or bundle ID, update both `.entitlements` files,
+`IncomingFiles.swift` and `ShareViewController.swift`.
 
 ## How the size stays exact
 
@@ -53,8 +87,14 @@ lib/
   src/print_source.dart     Picked file model
   src/source_loader.dart    Image decoding / PDF rasterizing (platform)
   src/print_controller.dart App state + saved preferences
+  src/incoming_files.dart   Files shared, opened, or printed to the app
   ui/                       Screens and widgets
 test/                       Unit, PDF output, and widget tests
+android/app/src/main/kotlin/…/
+  MainActivity.kt           Receives shares and "Open with"
+  TrueSizePrintService.kt   Virtual printer
+ios/Runner/IncomingFiles.swift   Receives "Open in" and Share Extension files
+ios/ShareExtension/              Share sheet extension
 ```
 
 ## Development
