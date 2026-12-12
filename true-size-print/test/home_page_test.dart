@@ -25,6 +25,11 @@ void main() {
     expect(find.text('Preview & print'), findsNothing);
   });
 
+  testWidgets('shows an ad placeholder', (tester) async {
+    await tester.pumpWidget(TrueSizePrintApp(controller: fakeController()));
+    expect(find.byKey(const ValueKey('ad-placeholder')), findsOneWidget);
+  });
+
   testWidgets('a loaded image takes its aspect ratio and reports DPI',
       (tester) async {
     final controller = fakeController();

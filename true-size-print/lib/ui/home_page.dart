@@ -7,6 +7,7 @@ import '../src/print_controller.dart';
 import '../src/print_settings.dart';
 import '../src/print_source.dart';
 import '../src/units.dart';
+import 'ad_slot.dart';
 import 'calibration_dialog.dart';
 import 'length_field.dart';
 import 'preview_pane.dart';
@@ -48,6 +49,7 @@ class HomePage extends StatelessWidget {
                 ],
               )
             : SettingsPanel(controller: controller),
+        bottomNavigationBar: const AdSlot(),
         floatingActionButton: wide
             ? null
             : ListenableBuilder(
