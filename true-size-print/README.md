@@ -36,6 +36,13 @@ example, pick a PNG, type **4 × 4 in**, and the printed result measures exactly
   printer in any app's print dialog: instead of printing, the document opens
   in the app so you can print it at an exact size on a real printer.
 
+## Ads
+
+A banner placeholder sits at the bottom of the home screen
+(`lib/ui/ad_slot.dart`). To serve real ads, replace `_AdContent` there with your
+ad network's widget (steps are in the file's doc comment). Set `adsEnabled` to
+`false` to hide it.
+
 ## Getting files from other apps
 
 | | Android | iOS |
