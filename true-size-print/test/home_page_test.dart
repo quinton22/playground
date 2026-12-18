@@ -18,6 +18,13 @@ PrintController fakeController() => PrintController(
       ),
     );
 
+/// A tall window so every settings section is on screen at once.
+void tall(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 4000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
 void main() {
   testWidgets('shows the picker first', (tester) async {
     await tester.pumpWidget(TrueSizePrintApp(controller: fakeController()));
@@ -65,5 +72,59 @@ void main() {
     await tester.pump();
     expect(controller.settings.width, 5);
     expect(controller.settings.height, 7);
+  });
+
+  testWidgets('choosing custom paper shows editable width and height',
+      (tester) async {
+    tall(tester);
+    final controller = fakeController();
+    await tester.pumpWidget(TrueSizePrintApp(controller: controller));
+    await tester.scrollUntilVisible(find.text('Paper size'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Paper size'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Custom size…').last);
+    await tester.pumpAndSettle();
+    expect(controller.settings.paper.isCustom, isTrue);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Paper width'), '5');
+    await tester.enterText(find.widgetWithText(TextField, 'Paper height'), '9');
+    await tester.pump();
+    expect(controller.settings.paper.widthPt, 360);
+    expect(controller.settings.paper.heightPt, 648);
+  });
+
+  testWidgets('add, edit and delete a text box', (tester) async {
+    tall(tester);
+    final controller = fakeController();
+    await tester.pumpWidget(TrueSizePrintApp(controller: controller));
+    await tester.scrollUntilVisible(find.text('Add text box'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Add text box'));
+    await tester.pumpAndSettle();
+    expect(controller.settings.textBoxes, hasLength(1));
+
+    await tester.enterText(find.widgetWithText(TextField, 'Text'), 'Sale');
+    await tester.pump();
+    expect(controller.settings.textBoxes.single.text, 'Sale');
+
+    await tester.ensureVisible(find.byTooltip('Larger text'));
+    await tester.tap(find.byTooltip('Larger text'));
+    await tester.pump();
+    expect(controller.settings.textBoxes.single.fontSize, 19);
+
+    await tester.ensureVisible(find.text('90°').first);
+    await tester.tap(find.text('90°').first);
+    await tester.pump();
+    expect(controller.settings.textBoxes.single.rotationDeg, 90);
+
+    await tester.enterText(find.byKey(const ValueKey('hex1')), 'FF0000');
+    await tester.pump();
+    expect(controller.settings.textBoxes.single.colorValue, 0xFFFF0000);
+
+    await tester.ensureVisible(find.byTooltip('Delete text box'));
+    await tester.tap(find.byTooltip('Delete text box'));
+    await tester.pump();
+    expect(controller.settings.textBoxes, isEmpty);
   });
 }

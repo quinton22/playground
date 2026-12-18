@@ -1,5 +1,6 @@
 import 'layout.dart';
 import 'paper.dart';
+import 'text_box.dart';
 import 'units.dart';
 
 /// Every user choice that affects the printed output.
@@ -26,6 +27,7 @@ class PrintSettings {
     this.overlapPt = 0.25 * pointsPerInch,
     this.calibrationX = 1,
     this.calibrationY = 1,
+    this.textBoxes = const [],
   }) : paper = paper ?? defaultPaper;
 
   final double widthPt;
@@ -56,6 +58,9 @@ class PrintSettings {
   final double calibrationX;
   final double calibrationY;
 
+  /// Text placed on every sheet (not drawn on poster tiles).
+  final List<TextBoxSpec> textBoxes;
+
   double get width => unit.fromPoints(widthPt);
   double get height => unit.fromPoints(heightPt);
   double get aspectRatio => widthPt / heightPt;
@@ -84,6 +89,7 @@ class PrintSettings {
     double? overlapPt,
     double? calibrationX,
     double? calibrationY,
+    List<TextBoxSpec>? textBoxes,
   }) =>
       PrintSettings(
         widthPt: widthPt ?? this.widthPt,
@@ -103,6 +109,7 @@ class PrintSettings {
         overlapPt: overlapPt ?? this.overlapPt,
         calibrationX: calibrationX ?? this.calibrationX,
         calibrationY: calibrationY ?? this.calibrationY,
+        textBoxes: textBoxes ?? this.textBoxes,
       );
 
   /// Sets the width (in the current [unit]); keeps the aspect ratio when

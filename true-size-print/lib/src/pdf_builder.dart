@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'layout.dart';
 import 'print_settings.dart';
 import 'print_source.dart';
+import 'text_box.dart';
 import 'units.dart';
 
 const _guideColor = PdfColor(0.6, 0.6, 0.6);
@@ -62,6 +63,8 @@ Future<Uint8List> buildPrintPdf({
               _placementWidget(p, image, source, settings),
             if (layout.mode == LayoutMode.poster)
               _tileLabel(placements.first, layout, sheet.height, settings),
+            if (layout.mode == LayoutMode.grid)
+              for (final box in settings.textBoxes) _textBoxWidget(box),
             if (settings.scaleBar)
               ..._scaleBar(settings, sheet.width, sheet.height),
           ],
@@ -206,3 +209,52 @@ List<pw.Widget> _scaleBar(PrintSettings settings, double sheetW, double sheetH) 
     ),
   ];
 }
+
+PdfColor _pdfColor(int argb) => PdfColor.fromInt(argb | 0xFF000000);
+
+/// A text box at its exact position and size, turned around its center.
+///
+/// Built-in Helvetica only covers Latin-1; characters outside it are
+/// replaced with "?" so the PDF never fails to build.
+pw.Widget _textBoxWidget(TextBoxSpec box) {
+  final text = box.text.runes
+      .map((r) => r < 256 ? String.fromCharCode(r) : '?')
+      .join();
+  final align = switch (box.align) {
+    TextBoxAlign.left => pw.TextAlign.left,
+    TextBoxAlign.center => pw.TextAlign.center,
+    TextBoxAlign.right => pw.TextAlign.right,
+  };
+  pw.Widget child = pw.SizedBox(
+    width: box.widthPt,
+    height: box.heightPt,
+    child: pw.Stack(
+      overflow: pw.Overflow.visible,
+      children: [
+        pw.Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          child: pw.Text(
+            text,
+            textAlign: align,
+            style: pw.TextStyle(
+              font: _fontFor(box),
+              fontSize: box.fontSize,
+              color: _pdfColor(box.colorValue),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+  if (box.rotationDeg % 360 != 0) {
+    // Transform.rotate turns around the center; the layout box stays put.
+    child = pw.Transform.rotate(angle: -box.rotationRad, child: child);
+  }
+  return pw.Positioned(left: box.xPt, top: box.yPt, child: child);
+}
+
+pw.Font _fontFor(TextBoxSpec box) => box.bold
+    ? (box.italic ? pw.Font.helveticaBoldOblique() : pw.Font.helveticaBold())
+    : (box.italic ? pw.Font.helveticaOblique() : pw.Font.helvetica());

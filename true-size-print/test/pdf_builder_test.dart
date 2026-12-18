@@ -10,6 +10,7 @@ import 'package:true_size_print/src/paper.dart';
 import 'package:true_size_print/src/pdf_builder.dart';
 import 'package:true_size_print/src/print_settings.dart';
 import 'package:true_size_print/src/print_source.dart';
+import 'package:true_size_print/src/text_box.dart';
 import 'package:true_size_print/src/units.dart';
 
 PrintSource pngSource(int w, int h) => PrintSource(
@@ -114,5 +115,56 @@ void main() {
     expect(metric.horizontal, 15);
     final bytes = await buildCalibrationPdf(letter, LengthUnit.inch);
     expect(bytes.length, greaterThan(100));
+  });
+
+  test('custom paper sets the page size', () async {
+    final settings =
+        PrintSettings(paper: PaperSize.custom(5 * 72, 8 * 72), marginPt: 18);
+    final pdf = await pdfText(pngSource(100, 100), settings);
+    expect(pdf, contains('/MediaBox[0 0 360 576]'));
+  });
+
+  test('text boxes are drawn with their font size and color', () async {
+    final settings = PrintSettings(textBoxes: const [
+      TextBoxSpec(
+          id: 1, text: 'Hello', fontSize: 30, colorValue: 0xFFFF0000),
+    ]);
+    final pdf = await pdfText(pngSource(100, 100), settings);
+    expect(pdf, contains('[(Hello)]TJ'));
+    expect(pdf, contains('1 0 0 rg')); // red
+    expect(pdf, matches(RegExp(r'/F\d+ 30 Tf')));
+  });
+
+  test('a rotated text box adds a rotation matrix', () async {
+    final plain = await pdfText(
+        pngSource(100, 100),
+        PrintSettings(textBoxes: const [TextBoxSpec(id: 1, text: 'Hi')]));
+    final rotated = await pdfText(
+        pngSource(100, 100),
+        PrintSettings(textBoxes: const [
+          TextBoxSpec(id: 1, text: 'Hi', rotationDeg: 90)
+        ]));
+    // 90° clockwise on screen is [0 -1 1 0] in PDF's y-up space.
+    final turn = RegExp(r'0 -1 1 0 [\d.-]+ [\d.-]+ cm');
+    expect(turn.hasMatch(rotated), isTrue);
+    expect(turn.hasMatch(plain), isFalse);
+  });
+
+  test('text outside Latin-1 does not break the PDF', () async {
+    final settings = PrintSettings(
+        textBoxes: const [TextBoxSpec(id: 1, text: 'Caf\u00e9 \u4e2d')]);
+    final pdf = await pdfText(pngSource(100, 100), settings);
+    expect(pdf, contains('[(Caf'));
+    expect(pdf, contains('?'));
+  });
+
+  test('text boxes are skipped on poster tiles', () async {
+    final settings = PrintSettings(
+      widthPt: 20 * 72,
+      heightPt: 20 * 72,
+      textBoxes: const [TextBoxSpec(id: 1, text: 'Hello')],
+    );
+    final pdf = await pdfText(pngSource(100, 100), settings);
+    expect(pdf, isNot(contains('[(Hello)]TJ')));
   });
 }

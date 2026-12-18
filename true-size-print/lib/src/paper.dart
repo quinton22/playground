@@ -12,9 +12,15 @@ class PaperSize {
       : widthPt = LengthUnit.mm.toPoints(width),
         heightPt = LengthUnit.mm.toPoints(height);
 
+  /// A user-defined sheet. Named [customPaperName] so it can be told apart
+  /// from the presets.
+  PaperSize.custom(this.widthPt, this.heightPt) : name = customPaperName;
+
   final String name;
   final double widthPt;
   final double heightPt;
+
+  bool get isCustom => name == customPaperName;
 
   /// Width/height for the given orientation.
   ({double width, double height}) oriented({required bool landscape}) {
@@ -43,6 +49,14 @@ class PaperSize {
   @override
   String toString() => 'PaperSize($name)';
 }
+
+/// Name of the user-defined paper size.
+const String customPaperName = 'Custom';
+
+/// Smallest and largest custom sheet edge. 14400 pt (200 in) is the PDF
+/// spec's practical limit.
+const double minCustomPaperPt = 36; // 0.5 in
+const double maxCustomPaperPt = 14400;
 
 /// Common paper sizes.
 final List<PaperSize> paperPresets = [
