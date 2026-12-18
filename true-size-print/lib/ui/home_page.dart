@@ -10,6 +10,7 @@ import '../src/units.dart';
 import 'calibration_dialog.dart';
 import 'length_field.dart';
 import 'preview_pane.dart';
+import 'text_box_section.dart';
 
 /// Below this effective resolution prints start to look soft.
 const double lowDpiThreshold = 150;
@@ -100,6 +101,8 @@ class SettingsPanel extends StatelessWidget {
             _PaperSection(controller: controller, settings: s),
             const SizedBox(height: 16),
             _CopiesSection(controller: controller, settings: s),
+            const SizedBox(height: 16),
+            TextBoxSection(controller: controller),
             const SizedBox(height: 16),
             _SummaryCard(controller: controller),
           ],
@@ -444,8 +447,10 @@ class _PaperSection extends StatelessWidget {
     return _Section(
       title: '3. Paper',
       children: [
-        DropdownButtonFormField<PaperSize>(
-          initialValue: s.paper,
+        DropdownButtonFormField<String>(
+          // Re-create when the choice changes from outside the dropdown.
+          key: ValueKey(s.paper.name),
+          initialValue: s.paper.name,
           isExpanded: true,
           decoration: const InputDecoration(
             labelText: 'Paper size',
@@ -455,14 +460,70 @@ class _PaperSection extends StatelessWidget {
           items: [
             for (final p in paperPresets)
               DropdownMenuItem(
-                value: p,
+                value: p.name,
                 child: Text('${p.name}  (${p.describe(displayUnit)})',
                     overflow: TextOverflow.ellipsis),
               ),
+            const DropdownMenuItem(
+              value: customPaperName,
+              child: Text('Custom size…'),
+            ),
           ],
-          onChanged: (p) =>
-              p == null ? null : controller.update((s) => s.copyWith(paper: p)),
+          onChanged: (name) {
+            if (name == null || name == s.paper.name) return;
+            if (name == customPaperName) {
+              // Start from the current sheet so nothing jumps.
+              controller.update((s) => s.copyWith(
+                  paper: PaperSize.custom(s.paper.widthPt, s.paper.heightPt)));
+            } else {
+              controller.update((s) => s.copyWith(
+                  paper: paperPresets.firstWhere((p) => p.name == name)));
+            }
+          },
         ),
+        if (s.paper.isCustom) ...[
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: LengthField(
+                  key: const ValueKey('paperWidth'),
+                  label: 'Paper width',
+                  valuePt: s.paper.widthPt,
+                  unit: s.unit,
+                  onChanged: (pt) => controller.update((s) => s.copyWith(
+                      paper: PaperSize.custom(pt, s.paper.heightPt))),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: LengthField(
+                  key: const ValueKey('paperHeight'),
+                  label: 'Paper height',
+                  valuePt: s.paper.heightPt,
+                  unit: s.unit,
+                  onChanged: (pt) => controller.update((s) => s.copyWith(
+                      paper: PaperSize.custom(s.paper.widthPt, pt))),
+                ),
+              ),
+            ],
+          ),
+          if (s.paper.widthPt < minCustomPaperPt ||
+              s.paper.heightPt < minCustomPaperPt ||
+              s.paper.widthPt > maxCustomPaperPt ||
+              s.paper.heightPt > maxCustomPaperPt)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Paper must be between '
+                '${formatLength(s.unit.fromPoints(minCustomPaperPt), s.unit)} '
+                'and ${formatLength(s.unit.fromPoints(maxCustomPaperPt), s.unit)} '
+                'on each side.',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+        ],
         const SizedBox(height: 12),
         SegmentedButton<bool>(
           segments: const [

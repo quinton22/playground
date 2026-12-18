@@ -7,6 +7,7 @@ import 'layout.dart';
 import 'paper.dart';
 import 'print_settings.dart';
 import 'print_source.dart';
+import 'text_box.dart';
 import 'source_loader.dart' as loader;
 import 'units.dart';
 
@@ -40,6 +41,7 @@ class PrintController extends ChangeNotifier {
 
   /// Current layout, or null with [layoutError] set when impossible.
   PrintLayout? get layout {
+    if (_paperError != null) return null;
     try {
       return computeLayout(_settings.layoutRequest());
     } on LayoutException {
@@ -47,7 +49,17 @@ class PrintController extends ChangeNotifier {
     }
   }
 
+  String? get _paperError {
+    final p = _settings.paper;
+    if (!p.isCustom) return null;
+    final bad = [p.widthPt, p.heightPt]
+        .any((v) => v < minCustomPaperPt || v > maxCustomPaperPt);
+    return bad ? 'The custom paper size is out of range.' : null;
+  }
+
   String? get layoutError {
+    final paperError = _paperError;
+    if (paperError != null) return paperError;
     try {
       computeLayout(_settings.layoutRequest());
       return null;
@@ -62,6 +74,33 @@ class PrintController extends ChangeNotifier {
     notifyListeners();
     _persist(previous);
   }
+
+  // --- Text boxes ---
+
+  /// Adds a text box, centered in the printable area, and returns its id.
+  int addTextBox() {
+    final s = _settings;
+    final sheet = s.orientedPaper;
+    final id = s.textBoxes.fold<int>(0, (m, b) => b.id > m ? b.id : m) + 1;
+    const w = 144.0, h = 36.0;
+    final box = TextBoxSpec(
+      id: id,
+      xPt: ((sheet.width - w) / 2).clamp(0, double.infinity).toDouble(),
+      yPt: ((sheet.height - h) / 2).clamp(0, double.infinity).toDouble(),
+      widthPt: w,
+      heightPt: h,
+    );
+    update((s) => s.copyWith(textBoxes: [...s.textBoxes, box]));
+    return id;
+  }
+
+  void updateTextBox(int id, TextBoxSpec Function(TextBoxSpec b) change) =>
+      update((s) => s.copyWith(textBoxes: [
+            for (final b in s.textBoxes) b.id == id ? change(b) : b,
+          ]));
+
+  void removeTextBox(int id) => update((s) => s.copyWith(
+      textBoxes: [for (final b in s.textBoxes) if (b.id != id) b]));
 
   Future<void> openFile(String name, Uint8List bytes) async {
     _loading = true;
@@ -127,6 +166,8 @@ class PrintController extends ChangeNotifier {
 
   static const _kUnit = 'unit';
   static const _kPaper = 'paper';
+  static const _kPaperW = 'customPaperWidthPt';
+  static const _kPaperH = 'customPaperHeightPt';
   static const _kCalX = 'calibrationX';
   static const _kCalY = 'calibrationY';
   static const _kMargin = 'marginPt';
@@ -137,12 +178,22 @@ class PrintController extends ChangeNotifier {
     try {
       final unitName = await prefs.getString(_kUnit);
       final paperName = await prefs.getString(_kPaper);
+      final customW = await prefs.getDouble(_kPaperW);
+      final customH = await prefs.getDouble(_kPaperH);
+      PaperSize? paper =
+          paperPresets.where((p) => p.name == paperName).firstOrNull;
+      if (paperName == customPaperName && customW != null && customH != null) {
+        paper = PaperSize.custom(
+          customW.clamp(minCustomPaperPt, maxCustomPaperPt).toDouble(),
+          customH.clamp(minCustomPaperPt, maxCustomPaperPt).toDouble(),
+        );
+      }
       final calX = await prefs.getDouble(_kCalX);
       final calY = await prefs.getDouble(_kCalY);
       final margin = await prefs.getDouble(_kMargin);
       _settings = _settings.copyWith(
         unit: LengthUnit.values.where((u) => u.name == unitName).firstOrNull,
-        paper: paperPresets.where((p) => p.name == paperName).firstOrNull,
+        paper: paper,
         calibrationX: calX,
         calibrationY: calY,
         marginPt: margin,
@@ -161,6 +212,10 @@ class PrintController extends ChangeNotifier {
       if (s.unit != previous.unit) await prefs.setString(_kUnit, s.unit.name);
       if (s.paper != previous.paper) {
         await prefs.setString(_kPaper, s.paper.name);
+        if (s.paper.isCustom) {
+          await prefs.setDouble(_kPaperW, s.paper.widthPt);
+          await prefs.setDouble(_kPaperH, s.paper.heightPt);
+        }
       }
       if (s.calibrationX != previous.calibrationX) {
         await prefs.setDouble(_kCalX, s.calibrationX);

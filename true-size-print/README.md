@@ -17,9 +17,15 @@ example, pick a PNG, type **4 × 4 in**, and the printed result measures exactly
 - **Resolution check.** Shows the effective DPI at the chosen size and warns
   below 150 DPI.
 - **Paper and copies.** Choose from Letter, Legal, Tabloid, A3/A4/A5, and
-  4×6 / 5×7 photo paper, in portrait or landscape. You can set the margin,
+  4×6 / 5×7 photo paper, or pick *Custom size…* and type any width and height
+  (0.5 in to 200 in), in portrait or landscape. The custom size is remembered. You can set the margin,
   print any number of copies, or *fill the page*. Items are rotated 90° only
   when that fits them or saves sheets.
+- **Text boxes.** Add any number of text boxes to the sheet. Each has its own
+  text, font size, bold/italic, alignment, color (swatches or hex), rotation
+  (any angle, around the box's center), position, and box size. They print on
+  every sheet but not on poster tiles. Text uses built-in Helvetica (Latin-1
+  only; other characters print as `?`).
 - **Posters.** An item larger than the sheet is split into tiles. Each tile
   carries a label and an adjustable overlap so you can tape the sheets together.
 - **Cut guides and scale check bar.** A hairline outline around each copy, and
@@ -82,13 +88,14 @@ lib/
   src/paper.dart            Paper size presets
   src/layout.dart           Layout engine: grid of copies, rotation, poster tiles, fit modes
   src/print_settings.dart   Immutable settings (aspect lock, calibration, DPI)
+  src/text_box.dart         Text box model
   src/pdf_builder.dart      Builds the print-ready PDF
   src/calibration.dart      Calibration sheet
   src/print_source.dart     Picked file model
   src/source_loader.dart    Image decoding / PDF rasterizing (platform)
   src/print_controller.dart App state + saved preferences
   src/incoming_files.dart   Files shared, opened, or printed to the app
-  ui/                       Screens and widgets
+  ui/                       Screens and widgets (text_box_section.dart: text box editor)
 test/                       Unit, PDF output, and widget tests
 android/app/src/main/kotlin/…/
   MainActivity.kt           Receives shares and "Open with"
